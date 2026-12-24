@@ -26,7 +26,7 @@ class KeyboardService : InputMethodService() {
                 val intent = Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(intent)
             }
-            "COPY" -> ic?.performContextMenuAction(android.R.id.copy)
+            "CLIPBOARD" -> {\n                val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager\n                val clip = clipboard.primaryClip\n                if (clip != null && clip.itemCount > 0) {\n                    val itemText = clip.getItemAt(0).coerceToText(this)\n                    if (!itemText.isNullOrEmpty()) ic?.commitText(itemText, 1)\n                }\n            }\n            "COPY" -> ic?.performContextMenuAction(android.R.id.copy)
             "UNDO" -> ic?.performContextMenuAction(android.R.id.undo)
             "REDO" -> ic?.performContextMenuAction(android.R.id.redo)
             else -> ic?.commitText(text, 1)
