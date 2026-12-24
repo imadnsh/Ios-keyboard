@@ -43,7 +43,7 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
         "Mint" -> Color.rgb(202, 229, 212)
         else -> Color.rgb(218, 222, 230)
     }
-    private val foreground = if (themeName == "Dark") Color.WHITE else Color.rgb(35, 42, 55)
+    private val foregroundColor = if (themeName == "Dark") Color.WHITE else Color.rgb(35, 42, 55)
 
     private val emojiSets = listOf(
         listOf("😀","😃","😄","😁","😆","😅","😂","🤣","🥹","😊","😇","🙂","🙃","😉","😍","🥰","😘","😋","😎","🤩","🥳","😭","😡","🤔","😴","🥺","😤","🤗","🤭","🫡"),
@@ -152,7 +152,7 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
         Button(context).apply {
             text = label
             textSize = when { label.length > 2 -> 12f; label in listOf("😊","😀","🐻","🍎","⚽","❤️") -> 20f; else -> 17f }
-            setTextColor(foreground)
+            setTextColor(this@KeyboardView.foregroundColor)
             typeface = Typeface.DEFAULT
             isAllCaps = false
             minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
