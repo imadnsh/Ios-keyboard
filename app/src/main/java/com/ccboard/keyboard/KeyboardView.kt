@@ -30,9 +30,15 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
     private fun render() {
         removeAllViews()
         if (emojiMode) {
-            addRow(listOf("😀","😂","🥹","😍","😎","😭","❤️","👍","🔥","🎉"), 1f)
-            addRow(listOf("😊","😘","🤣","🙏","✨","💯","🤍","🙌","😴","😡"), 1f)
-            addRow(listOf("🌐","ABC","space","⌫","↵"), 1f)
+            addEmojiRow(listOf("😀","😂","🥹","😍","😎","😭","❤️","👍","🔥","🎉"))
+            addEmojiRow(listOf("😊","😘","🤣","🙏","✨","💯","🤍","🙌","😴","😡"))
+            val bottom = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+            bottom.addView(key("🌐", 1f, true) { arabic = !arabic; emojiMode = false; render() })
+            bottom.addView(key("ABC", 1.4f, true) { emojiMode = false; render() })
+            bottom.addView(key("space", 3f, true) { send(" ") })
+            bottom.addView(key("⌫", 1f, true) { send("⌫") })
+            bottom.addView(key("↵", 1f, true) { send("↵") })
+            addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
             return
         }
 
@@ -40,7 +46,7 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
             symbols -> listOf(
                 listOf("1","2","3","4","5","6","7","8","9","0"),
                 listOf("@","#","$","%","&","-","+","(",")","/"),
-                listOf("=","*","\"","' ",":",";","!","?"),
+                listOf("=","*","\\"","' ",":",";","!","?")
             )
             arabic -> listOf(
                 "ض ص ث ق ف غ ع ه خ ح ج".split(" "),
@@ -56,24 +62,33 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
 
         rows.forEachIndexed { index, row ->
             val line = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, 3, 0, 3) }
-            if (index == 2 && !symbols) line.addView(key("⇧", 1f, utility = true) { shifted = !shifted; render() })
+            if (index == 2 && !symbols) line.addView(key("⇧", 1f, true) { shifted = !shifted; render() })
             row.forEach { raw ->
                 val label = if (!symbols && !arabic && shifted) raw.uppercase() else raw
-                line.addView(key(label, 1f) { send(label) })
+                line.addView(key(label, 1f) {
+                    send(label)
+                    if (shifted && !symbols && !arabic) { shifted = false; render() }
+                })
             }
-            if (index == 2) line.addView(key("⌫", 1f, utility = true) { send("⌫") })
+            if (index == 2) line.addView(key("⌫", 1f, true) { send("⌫") })
             addView(line, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         }
 
         val bottom = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
-        bottom.addView(key("🌐", 1f, utility = true) { arabic = !arabic; symbols = false; render() })
-        bottom.addView(key(if (symbols) "ABC" else "?123", 1.2f, utility = true) { symbols = !symbols; render() })
-        bottom.addView(key("😊", 1f, utility = true) { emojiMode = true; render() })
+        bottom.addView(key("🌐", 1f, true) { arabic = !arabic; symbols = false; render() })
+        bottom.addView(key(if (symbols) "ABC" else "?123", 1.2f, true) { symbols = !symbols; render() })
+        bottom.addView(key("😊", 1f, true) { emojiMode = true; render() })
         bottom.addView(key(",", 0.7f) { send(",") })
-        bottom.addView(key("space", 4f, utility = true) { send(" ") })
+        bottom.addView(key("space", 4f, true) { send(" ") })
         bottom.addView(key(".", 0.7f) { send(".") })
-        bottom.addView(key("↵", 1.2f, utility = true) { send("↵") })
+        bottom.addView(key("↵", 1.2f, true) { send("↵") })
         addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    private fun addEmojiRow(emojis: List<String>) {
+        val line = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        emojis.forEach { emoji -> line.addView(key(emoji, 1f) { send(emoji) }) }
+        addView(line, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     private fun key(label: String, weight: Float, utility: Boolean = false, action: () -> Unit): View =
