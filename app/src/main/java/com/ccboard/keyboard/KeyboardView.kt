@@ -99,10 +99,10 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
         }
 
         val top = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("✂", "↶", "↷", "⚙").forEachIndexed { idx, icon ->
+        listOf("📋", "↶", "↷", "⚙").forEachIndexed { idx, icon ->
             top.addView(key(icon, 1f, true) {
                 when (idx) {
-                    0 -> send("COPY")
+                    0 -> send("CLIPBOARD")
                     1 -> send("UNDO")
                     2 -> send("REDO")
                     3 -> send("SETTINGS")
