@@ -9,23 +9,87 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 
-class KeyboardView(context: Context, private val send:(String)->Unit) : LinearLayout(context) {
- private val rows=listOf("qwertyuiop","asdfghjkl","zxcvbnm")
- init { orientation=VERTICAL; setPadding(5,8,5,8); setBackgroundColor(Color.rgb(218,222,230))
-  rows.forEachIndexed { index,row -> val line=LinearLayout(context).apply { orientation=HORIZONTAL; gravity=Gravity.CENTER; setPadding(0,3,0,3) }
-   if(index==2) line.addView(key("⇧",0.9f))
-   row.forEach { ch -> line.addView(key(ch.toString(),1f)) }
-   if(index==2) line.addView(key("⌫",0.9f))
-   addView(line,LayoutParams(LayoutParams.MATCH_PARENT,0,1f))
-  }
-  val bottom=LinearLayout(context).apply { orientation=HORIZONTAL; gravity=Gravity.CENTER }
-  bottom.addView(key("🌐",0.8f)); bottom.addView(key("123",0.9f)); bottom.addView(key(",",0.6f)); bottom.addView(key("space",4f)); bottom.addView(key(".",0.6f)); bottom.addView(key("↵",1f)); addView(bottom,LayoutParams(LayoutParams.MATCH_PARENT,0,1f))
- }
- private fun key(label:String, weight:Float):View = Button(context).apply {
-  text=label; textSize=if(label.length>1) 13f else 18f; setTextColor(Color.rgb(35,42,55)); typeface=Typeface.DEFAULT
-  isAllCaps=false; minWidth=0; minimumWidth=0; minHeight=0; minimumHeight=0; setPadding(0,0,0,0)
-  background=GradientDrawable().apply { setColor(if(label in listOf("space","123","🌐","⇧","⌫","↵")) Color.rgb(190,198,211) else Color.WHITE); cornerRadius=12f }
-  setOnClickListener { send(when(label){"space"->" ";"123"->"123";else->label}) }
-  layoutParams=LayoutParams(0,LayoutParams.MATCH_PARENT,weight).apply { setMargins(2,2,2,2) }
- }
+/** A self-contained, network-free iOS-inspired IME surface. */
+class KeyboardView(context: Context, private val send: (String) -> Unit) : LinearLayout(context) {
+    private var shifted = false
+    private var symbols = false
+    private var arabic = false
+    private var emojiMode = false
+
+    private val keyBackground = Color.WHITE
+    private val utilityBackground = Color.rgb(190, 198, 211)
+    private val surfaceBackground = Color.rgb(218, 222, 230)
+
+    init {
+        orientation = VERTICAL
+        setPadding(5, 8, 5, 8)
+        setBackgroundColor(surfaceBackground)
+        render()
+    }
+
+    private fun render() {
+        removeAllViews()
+        if (emojiMode) {
+            addRow(listOf("😀","😂","🥹","😍","😎","😭","❤️","👍","🔥","🎉"), 1f)
+            addRow(listOf("😊","😘","🤣","🙏","✨","💯","🤍","🙌","😴","😡"), 1f)
+            addRow(listOf("🌐","ABC","space","⌫","↵"), 1f)
+            return
+        }
+
+        val rows = when {
+            symbols -> listOf(
+                listOf("1","2","3","4","5","6","7","8","9","0"),
+                listOf("@","#","$","%","&","-","+","(",")","/"),
+                listOf("=","*","\"","' ",":",";","!","?"),
+            )
+            arabic -> listOf(
+                "ض ص ث ق ف غ ع ه خ ح ج".split(" "),
+                "ش س ي ب ل ا ت ن م ك".split(" "),
+                "ئ ء ؤ ر لا ى ة و ز ظ".split(" ")
+            )
+            else -> listOf(
+                "q w e r t y u i o p".split(" "),
+                "a s d f g h j k l".split(" "),
+                "z x c v b n m".split(" ")
+            )
+        }
+
+        rows.forEachIndexed { index, row ->
+            val line = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, 3, 0, 3) }
+            if (index == 2 && !symbols) line.addView(key("⇧", 1f, utility = true) { shifted = !shifted; render() })
+            row.forEach { raw ->
+                val label = if (!symbols && !arabic && shifted) raw.uppercase() else raw
+                line.addView(key(label, 1f) { send(label) })
+            }
+            if (index == 2) line.addView(key("⌫", 1f, utility = true) { send("⌫") })
+            addView(line, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+
+        val bottom = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        bottom.addView(key("🌐", 1f, utility = true) { arabic = !arabic; symbols = false; render() })
+        bottom.addView(key(if (symbols) "ABC" else "?123", 1.2f, utility = true) { symbols = !symbols; render() })
+        bottom.addView(key("😊", 1f, utility = true) { emojiMode = true; render() })
+        bottom.addView(key(",", 0.7f) { send(",") })
+        bottom.addView(key("space", 4f, utility = true) { send(" ") })
+        bottom.addView(key(".", 0.7f) { send(".") })
+        bottom.addView(key("↵", 1.2f, utility = true) { send("↵") })
+        addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    private fun key(label: String, weight: Float, utility: Boolean = false, action: () -> Unit): View =
+        Button(context).apply {
+            text = label
+            textSize = when { label.length > 2 -> 12f; label == "😊" -> 20f; else -> 18f }
+            setTextColor(Color.rgb(35, 42, 55))
+            typeface = Typeface.DEFAULT
+            isAllCaps = false
+            minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+            setPadding(0, 0, 0, 0)
+            background = GradientDrawable().apply {
+                setColor(if (utility || label in listOf("space","⇧","⌫","↵","?123","ABC","🌐")) utilityBackground else keyBackground)
+                cornerRadius = 12f
+            }
+            setOnClickListener { action() }
+            layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, weight).apply { setMargins(2, 2, 2, 2) }
+        }
 }
