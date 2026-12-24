@@ -46,7 +46,7 @@ class KeyboardView(context: Context, private val send: (String) -> Unit) : Linea
             symbols -> listOf(
                 listOf("1","2","3","4","5","6","7","8","9","0"),
                 listOf("@","#","$","%","&","-","+","(",")","/"),
-                listOf("=","*","\\"","' ",":",";","!","?")
+                listOf("=", "*", "\\", "'", ":", ";", "!", "?")
             )
             arabic -> listOf(
                 "ض ص ث ق ف غ ع ه خ ح ج".split(" "),
